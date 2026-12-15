@@ -8,27 +8,28 @@ client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
 PIXABAY_KEY = os.environ.get("PIXABAY_API_KEY", "")
 
 TOPICS = [
-    "உளவியல் மற்றும் மனித மனம் பற்றிய ஆச்சரியமான உண்மைகள்",
-    "வரலாற்றில் மறைக்கப்பட்ட மர்மங்கள் மற்றும் அறிவியல் அதிசயங்கள்",
-    "செயற்கை நுண்ணறிவு மற்றும் எதிர்காலத் தொழில்நுட்ப மாற்றங்கள்"
+    "அன்றாட அறிவியல் ரகசியங்கள் (உதாரணம்: காகத்திற்கு ஏன் கரண்ட் ஷாக் அடிப்பதில்லை, விமானம் எப்படி பறக்கிறது)",
+    "மனித மூளை மற்றும் உளவியல் ரகசியங்கள் (ஏன் நாம் கனவு காண்கிறோம், ஆழ்மனதின் சக்தி)",
+    "வரலாறு மற்றும் விண்வெளி அதிசயங்கள் (கருந்துளை, பிரமிடுகளின் ரகசியம்)"
 ]
 
 def generate_script():
     chosen_topic = random.choice(TOPICS)
     prompt = f"""
     தலைப்பு: {chosen_topic}
-    YouTube Shorts-க்காக 35 வினாடிகள் பேசக்கூடிய மிக இயல்பான, அறிவார்ந்த தமிழ் ஸ்கிரிப்ட் எழுது.
+    YouTube Shorts மற்றும் Facebook Reels-க்காக 40 வினாடிகள் பேசக்கூடிய மிக சுவாரசியமான கதைசொல்லல் ஸ்கிரிப்ட் எழுது.
     முக்கிய விதிகள்:
-    1. ஆங்கில எழுத்துக்களை (A-Z) முற்றிலும் தவிர்க்கவும்! ஆங்கில வார்த்தைகளைத் தமிழ் எழுத்துக்களிலேயே எழுதவும் (உதாரணம்: AI என்பதை ஏ.ஐ என்றும், ChatGPT என்பதை சாட் ஜிபிடி என்றும் எழுதவும்).
-    2. மிகைப்படுத்திய வார்த்தைகள் வேண்டாம்; உண்மையான, சுவாரசியமான தகவலைத் தெளிவான தமிழில் சொல்லவும்.
-    3. பதிலை கீழ்க்கண்ட JSON வடிவத்தில் மட்டுமே தா:
+    1. 'tamil_voice': இது இயல்பான, நண்பரிடம் பேசுவது போன்ற 'பேச்சுத் தமிழில்' (Spoken Tamil - உதாரணம்: நம்ம தெருவுல, ஏன் தெரியுமா, ஆனா இங்கதான் ஒரு ஆபத்து இருக்கு) இருக்க வேண்டும். புத்தகத் தமிழ் வேண்டாம்!
+    2. 'english_caption': அந்தத் தமிழ் வரியின் சுருக்கமான ஆங்கில மொழிபெயர்ப்பு (திரையில் காட்டுவதற்காக).
+    3. 'video_keyword': அந்தக் காட்சிக்குப் பொருத்தமான 2 ஆங்கில வார்த்தைகள் (Pixabay வீடியோ தேட).
+    4. பதிலை கீழ்க்கண்ட JSON வடிவத்தில் மட்டுமே தா:
     {{
-      "title": "சுவாரசியமான தமிழ் தலைப்பு #Shorts #TamilFacts",
+      "title": "சுவாரசியமான தமிழ் தலைப்பு #Shorts #TamilScience",
       "scenes": [
-        {{"tamil_text": "முதல் காட்சிக்கான 2 தமிழ் வரிகள்", "video_keyword": "brain technology"}},
-        {{"tamil_text": "இரண்டாம் காட்சிக்கான 2 தமிழ் வரிகள்", "video_keyword": "universe stars"}},
-        {{"tamil_text": "மூன்றாம் காட்சிக்கான 2 தமிழ் வரிகள்", "video_keyword": "futuristic city"}},
-        {{"tamil_text": "நான்காம் காட்சிக்கான 2 தமிழ் வரிகள்", "video_keyword": "sunrise nature"}}
+        {{"tamil_voice": "முதல் காட்சி பேச்சுத் தமிழ் வரிகள்", "english_caption": "Short English caption", "video_keyword": "electricity wires"}},
+        {{"tamil_voice": "இரண்டாம் காட்சி பேச்சுத் தமிழ் வரிகள்", "english_caption": "Short English caption", "video_keyword": "science physics"}},
+        {{"tamil_voice": "மூன்றாம் காட்சி பேச்சுத் தமிழ் வரிகள்", "english_caption": "Short English caption", "video_keyword": "lightning energy"}},
+        {{"tamil_voice": "நான்காம் காட்சி பேச்சுத் தமிழ் வரிகள்", "english_caption": "Short English caption", "video_keyword": "earth space"}}
       ]
     }}
     """
@@ -41,17 +42,17 @@ def generate_script():
             except Exception:
                 time.sleep(3)
     return {
-        "title": "மனித மூளையின் ஆச்சரியமான ரகசியங்கள்! #Shorts #TamilFacts",
+        "title": "கரண்ட் கம்பியில உட்காரும் காக்காவுக்கு ஏன் ஷாக் அடிக்கல? #Shorts #TamilScience",
         "scenes": [
-            {"tamil_text": "நம் மூளை ஒரு நாளைக்கு அறுபதாயிரம் எண்ணங்களை உருவாக்குகிறது என்பது உங்களுக்குத் தெரியுமா?", "video_keyword": "abstract network"},
-            {"tamil_text": "அதில் பெரும்பாலான எண்ணங்கள் கடந்த காலத்தைப் பற்றியதாகவே இருக்கின்றன.", "video_keyword": "thinking night"},
-            {"tamil_text": "தினமும் ஐந்து நிமிடம் அமைதியாக மூச்சுப் பயிற்சி செய்தால் மூளையின் செயல்திறன் அதிகரிக்கும்.", "video_keyword": "sunrise mountains"},
-            {"tamil_text": "இது போன்ற பயனுள்ள தகவல்களுக்கு நம்மோடு இணைந்திருங்கள்!", "video_keyword": "galaxy stars"}
+            {"tamil_voice": "நம்ம தெருவுல இருக்கிற கரண்ட் கம்பியில ஆயிரக்கணக்கான வோல்ட் மின்சாரம் ஓடிக்கிட்டு இருக்கு. நாம தொட்டா ஒரே செகண்ட்ல சாம்பலாகிடுவோம்.", "english_caption": "Thousands of volts flow through our street power lines", "video_keyword": "power lines"},
+            {"tamil_voice": "ஆனா அதே கம்பியில சாதாரணமா உட்கார்ந்திருக்கிற காக்காவுக்கு மட்டும் ஏன் ஷாக் அடிக்கவே மாட்டேங்குது?", "english_caption": "Why does a crow sitting there never get shocked?", "video_keyword": "bird wire"},
+            {"tamil_voice": "கரண்ட் எப்பவுமே அதிக அழுத்தம் இருக்கிற இடத்துல இருந்து குறைந்த அழுத்தம் நோக்கித்தான் பாயும். ஒரே கம்பியில ரெண்டு காலையும் வைக்கும்போது வோல்டேஜ் வித்தியாசம் இருக்காது.", "english_caption": "With zero voltage difference current skips the body", "video_keyword": "electricity sparks"},
+            {"tamil_voice": "ஆனா தப்பித்தவறி பக்கத்து கம்பியில இறக்கை பட்டா சர்க்யூட் கம்ப்ளீட் ஆகி பயங்கரமா ஷாக் அடிச்சிடும்!", "english_caption": "If the wing touches another wire circuit completes", "video_keyword": "lightning storm"}
         ]
     }
 
 async def make_voice(text, filename):
-    communicate = edge_tts.Communicate(text, "ta-LK-SaranyaNeural", rate="-2%")
+    communicate = edge_tts.Communicate(text, "ta-IN-ValluvarNeural", rate="+6%", pitch="-2Hz")
     await communicate.save(filename)
 
 def get_pixabay_video(keyword, idx, duration):
@@ -78,18 +79,16 @@ def get_pixabay_video(keyword, idx, duration):
         return clip.resize((720, 1280))
     return None
 
-def make_caption_overlay(tamil_text, duration, idx):
+def make_english_caption(eng_text, duration, idx):
     img = Image.new("RGBA", (720, 1280), (0, 0, 0, 0))
     draw = ImageDraw.Draw(img)
-    draw.rectangle([(30, 860), (690, 1130)], fill=(0, 0, 0, 180))
+    font_path = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+    font = ImageFont.truetype(font_path, 42) if os.path.exists(font_path) else ImageFont.load_default()
 
-    font_path = "/usr/share/fonts/truetype/noto/NotoSansTamil-Bold.ttf"
-    font = ImageFont.truetype(font_path, 34) if os.path.exists(font_path) else ImageFont.load_default()
-
-    words = tamil_text.split()
+    words = eng_text.split()
     lines, current = [], ""
     for w in words:
-        if len(current + " " + w) <= 25:
+        if len(current + " " + w) <= 22:
             current = (current + " " + w).strip()
         else:
             lines.append(current)
@@ -97,10 +96,15 @@ def make_caption_overlay(tamil_text, duration, idx):
     if current:
         lines.append(current)
 
-    y = 890
-    for line in lines[:4]:
-        draw.text((55, y), line, font=font, fill=(255, 255, 255, 255))
-        y += 52
+    y = 980
+    for i, line in enumerate(lines[:3]):
+        bbox = draw.textbbox((0, 0), line, font=font)
+        text_w = bbox[2] - bbox[0]
+        x = (720 - text_w) // 2
+        color = (255, 220, 0, 255) if i == 0 else (255, 255, 255, 255)
+        draw.text((x+3, y+3), line, font=font, fill=(0, 0, 0, 230))
+        draw.text((x, y), line, font=font, fill=color)
+        y += 55
 
     cap_path = f"cap_{idx}.png"
     img.save(cap_path)
@@ -111,12 +115,12 @@ async def build_video():
     clips = []
     for i, scene in enumerate(data["scenes"]):
         audio_file = f"voice_{i}.mp3"
-        await make_voice(scene["tamil_text"], audio_file)
+        await make_voice(scene["tamil_voice"], audio_file)
         audio_clip = AudioFileClip(audio_file)
-        dur = audio_clip.duration + 0.3
+        dur = audio_clip.duration + 0.25
 
         bg_clip = get_pixabay_video(scene["video_keyword"], i, dur)
-        cap_clip = make_caption_overlay(scene["tamil_text"], dur, i)
+        cap_clip = make_english_caption(scene["english_caption"], dur, i)
         final_scene = CompositeVideoClip([bg_clip, cap_clip]).set_audio(audio_clip)
         clips.append(final_scene)
 

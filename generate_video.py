@@ -12,6 +12,27 @@ TOPICS = [
     "AI தொழில்நுட்பம் மற்றும் எதிர்காலப் பணம் சம்பாதிக்கும் வழிகள் (AI & Money Tips)"
 ]
 
+BACKUP_SCRIPTS = [
+    {
+        "title": "மனித மூளையின் ஆச்சரியமான 3 ரகசியங்கள்! #Shorts #TamilFacts",
+        "scenes": [
+            {"tamil_text": "நம் மூளை ஒரு நாளைக்கு அறுபதாயிரம் எண்ணங்களை உருவாக்குகிறது என்பது உங்களுக்குத் தெரியுமா?", "image_prompt": "cinematic vertical 9:16 glowing human brain neural network universe"},
+            {"tamil_text": "அதில் சுமார் எண்பது சதவீத எண்ணங்கள் எதிர்மறையானவை என்று உளவியல் ஆய்வுகள் கூறுகின்றன.", "image_prompt": "cinematic vertical 9:16 mysterious dark silhouette thinking deep psychology"},
+            {"tamil_text": "ஆனால் தினமும் ஐந்து நிமிடம் நன்றி உணர்வுடன் சிந்தித்தால் மூளையின் மகிழ்ச்சி ஹார்மோன் அதிகரிக்கும்.", "image_prompt": "cinematic vertical 9:16 golden sunrise peaceful mind meditation"},
+            {"tamil_text": "இது போன்ற சுவாரசியமான தகவல்களுக்கு இப்போதே சப்ஸ்கிரைப் செய்யுங்கள்!", "image_prompt": "cinematic vertical 9:16 futuristic glowing golden light inspiration"}
+        ]
+    },
+    {
+        "title": "AI மூலம் தூங்கும்போதும் பணம் சம்பாதிப்பது எப்படி? #Shorts #TamilTech",
+        "scenes": [
+            {"tamil_text": "எதிர்காலத்தில் மனிதர்களை விட AI ஏஜென்ட்களே இணையத்தில் அதிகம் பணியாற்றப் போகின்றன.", "image_prompt": "cinematic vertical 9:16 futuristic glowing AI robot working on holograms"},
+            {"tamil_text": "x402 போன்ற புதிய தொழில்நுட்பங்கள் மூலம் AI பாட்கள் தாங்களாகவே கிரிப்டோ கட்டணம் செலுத்துகின்றன.", "image_prompt": "cinematic vertical 9:16 glowing digital crypto network coins futuristic"},
+            {"tamil_text": "நாம் ஒரு பயனுள்ள தகவல் சேவையை உருவாக்கிவிட்டால் 24 மணி நேரமும் வருமானம் ஈட்டலாம்.", "image_prompt": "cinematic vertical 9:16 automated digital income dashboard glowing"},
+            {"tamil_text": "புதிய தொழில்நுட்பங்களைக் கற்றுக்கொள்ள நம்மோடு இணைந்திருங்கள்!", "image_prompt": "cinematic vertical 9:16 modern tech studio neon blue gold"}
+        ]
+    }
+]
+
 def generate_script():
     chosen_topic = random.choice(TOPICS)
     prompt = f"""
@@ -29,9 +50,16 @@ def generate_script():
       ]
     }}
     """
-    res = client.models.generate_content(model="gemini-3.5-flash-lite", contents=prompt)
-    text = res.text.strip().replace("```json", "").replace("```", "").strip()
-    return json.loads(text)
+    models_to_try = ["gemini-3.5-flash-lite", "gemini-2.5-flash-lite", "gemini-2.0-flash"]
+    for model_name in models_to_try:
+        for _ in range(2):
+            try:
+                res = client.models.generate_content(model=model_name, contents=prompt)
+                text = res.text.strip().replace("```json", "").replace("```", "").strip()
+                return json.loads(text)
+            except Exception:
+                time.sleep(4)
+    return random.choice(BACKUP_SCRIPTS)
 
 async def make_voice(text, filename):
     communicate = edge_tts.Communicate(text, "ta-IN-PallaviNeural", rate="+5%")
@@ -49,7 +77,7 @@ def download_and_caption(prompt, tamil_text, idx):
     img_path = f"scene_{idx}.jpg"
     
     success = False
-    for attempt in range(3):
+    for _ in range(3):
         try:
             r = requests.get(img_url, timeout=35)
             if r.status_code == 200 and "image" in r.headers.get("Content-Type", ""):

@@ -20,6 +20,7 @@ jobs:
       - name: Generate Tamil AI Short Video
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
         run: python generate_video.py
       - name: Save Video to Download
         uses: actions/upload-artifact@v4

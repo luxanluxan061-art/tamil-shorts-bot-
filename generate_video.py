@@ -1,4 +1,4 @@
-import os, json, asyncio, random, requests
+import os, json, asyncio, random, time, requests
 from google import genai
 import edge_tts
 from PIL import Image, ImageDraw, ImageFont
@@ -37,13 +37,32 @@ async def make_voice(text, filename):
     communicate = edge_tts.Communicate(text, "ta-IN-PallaviNeural", rate="+5%")
     await communicate.save(filename)
 
+def create_fallback_image(path, idx):
+    colors = [(15, 23, 42), (30, 27, 75), (49, 16, 47), (17, 45, 50)]
+    bg = colors[idx % len(colors)]
+    img = Image.new("RGB", (720, 1280), color=bg)
+    img.save(path)
+
 def download_and_caption(prompt, tamil_text, idx):
     host = "image.pollinations.ai"
     img_url = f"https://{host}/prompt/{requests.utils.quote(prompt)}?width=720&height=1280&nologo=true&seed={random.randint(1,9999)}"
     img_path = f"scene_{idx}.jpg"
-    r = requests.get(img_url, timeout=30)
-    with open(img_path, "wb") as f:
-        f.write(r.content)
+    
+    success = False
+    for attempt in range(3):
+        try:
+            r = requests.get(img_url, timeout=35)
+            if r.status_code == 200 and "image" in r.headers.get("Content-Type", ""):
+                with open(img_path, "wb") as f:
+                    f.write(r.content)
+                Image.open(img_path).verify()
+                success = True
+                break
+        except Exception:
+            time.sleep(3)
+            
+    if not success:
+        create_fallback_image(img_path, idx)
 
     img = Image.open(img_path).convert("RGB").resize((720, 1280))
     draw = ImageDraw.Draw(img, "RGBA")

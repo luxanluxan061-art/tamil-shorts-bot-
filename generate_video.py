@@ -38,7 +38,8 @@ async def make_voice(text, filename):
     await communicate.save(filename)
 
 def download_and_caption(prompt, tamil_text, idx):
-    img_url = f"https://pollinations.ai{requests.utils.quote(prompt)}?width=720&height=1280&nologo=true&seed={random.randint(1,9999)}"
+    host = "image.pollinations.ai"
+    img_url = f"https://{host}/prompt/{requests.utils.quote(prompt)}?width=720&height=1280&nologo=true&seed={random.randint(1,9999)}"
     img_path = f"scene_{idx}.jpg"
     r = requests.get(img_url, timeout=30)
     with open(img_path, "wb") as f:

@@ -6,6 +6,7 @@ from moviepy.editor import VideoFileClip, AudioFileClip, ImageClip, CompositeVid
 
 client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
 PIXABAY_KEY = os.environ.get("PIXABAY_API_KEY", "")
+WEBHOOK_URL = os.environ.get("MAKE_WEBHOOK_URL", "")
 
 TOPICS = [
     "அன்றாட அறிவியல் ரகசியங்கள் (உதாரணம்: காகத்திற்கு ஏன் கரண்ட் ஷாக் அடிப்பதில்லை, விமானம் எப்படி பறக்கிறது)",
@@ -19,17 +20,18 @@ def generate_script():
     தலைப்பு: {chosen_topic}
     YouTube Shorts மற்றும் Facebook Reels-க்காக 40 வினாடிகள் பேசக்கூடிய மிக சுவாரசியமான கதைசொல்லல் ஸ்கிரிப்ட் எழுது.
     முக்கிய விதிகள்:
-    1. 'tamil_voice': இது இயல்பான, நண்பரிடம் பேசுவது போன்ற 'பேச்சுத் தமிழில்' (Spoken Tamil - உதாரணம்: நம்ம தெருவுல, ஏன் தெரியுமா, ஆனா இங்கதான் ஒரு ஆபத்து இருக்கு) இருக்க வேண்டும். புத்தகத் தமிழ் வேண்டாம்!
-    2. 'english_caption': அந்தத் தமிழ் வரியின் சுருக்கமான ஆங்கில மொழிபெயர்ப்பு (திரையில் காட்டுவதற்காக).
-    3. 'video_keyword': அந்தக் காட்சிக்குப் பொருத்தமான 2 ஆங்கில வார்த்தைகள் (Pixabay வீடியோ தேட).
+    1. 'tamil_voice': இயல்பான 'பேச்சுத் தமிழில்' (Spoken Tamil) இருக்க வேண்டும்.
+    2. 'english_caption': அந்தத் தமிழ் வரியின் சுருக்கமான ஆங்கில மொழிபெயர்ப்பு.
+    3. 'description': YouTube மற்றும் Facebook-க்கான 3 வரி தமிழ் & ஆங்கில விளக்கம் + #Shorts #TamilFacts #Reels ஹேஷ்டேக்குகள்.
     4. பதிலை கீழ்க்கண்ட JSON வடிவத்தில் மட்டுமே தா:
     {{
-      "title": "சுவாரசியமான தமிழ் தலைப்பு #Shorts #TamilScience",
+      "title": "சுவாரசியமான தமிழ் தலைப்பு #Shorts #TamilFacts",
+      "description": "வீடியோ பற்றிய முழுமையான விளக்கம் மற்றும் ஹேஷ்டேக்குகள்",
       "scenes": [
-        {{"tamil_voice": "முதல் காட்சி பேச்சுத் தமிழ் வரிகள்", "english_caption": "Short English caption", "video_keyword": "electricity wires"}},
-        {{"tamil_voice": "இரண்டாம் காட்சி பேச்சுத் தமிழ் வரிகள்", "english_caption": "Short English caption", "video_keyword": "science physics"}},
-        {{"tamil_voice": "மூன்றாம் காட்சி பேச்சுத் தமிழ் வரிகள்", "english_caption": "Short English caption", "video_keyword": "lightning energy"}},
-        {{"tamil_voice": "நான்காம் காட்சி பேச்சுத் தமிழ் வரிகள்", "english_caption": "Short English caption", "video_keyword": "earth space"}}
+        {{"tamil_voice": "முதல் காட்சி பேச்சுத் தமிழ்", "english_caption": "Short English caption", "video_keyword": "science technology"}},
+        {{"tamil_voice": "இரண்டாம் காட்சி பேச்சுத் தமிழ்", "english_caption": "Short English caption", "video_keyword": "universe stars"}},
+        {{"tamil_voice": "மூன்றாம் காட்சி பேச்சுத் தமிழ்", "english_caption": "Short English caption", "video_keyword": "energy light"}},
+        {{"tamil_voice": "நான்காம் காட்சி பேச்சுத் தமிழ்", "english_caption": "Short English caption", "video_keyword": "earth nature"}}
       ]
     }}
     """
@@ -43,11 +45,12 @@ def generate_script():
                 time.sleep(3)
     return {
         "title": "கரண்ட் கம்பியில உட்காரும் காக்காவுக்கு ஏன் ஷாக் அடிக்கல? #Shorts #TamilScience",
+        "description": "கரண்ட் கம்பியில் உட்காரும் காகத்திற்கு ஏன் மின்சாரம் தாக்குவதில்லை? அறிவியல் பின்னணி! #Shorts #TamilScience #Reels",
         "scenes": [
-            {"tamil_voice": "நம்ம தெருவுல இருக்கிற கரண்ட் கம்பியில ஆயிரக்கணக்கான வோல்ட் மின்சாரம் ஓடிக்கிட்டு இருக்கு. நாம தொட்டா ஒரே செகண்ட்ல சாம்பலாகிடுவோம்.", "english_caption": "Thousands of volts flow through our street power lines", "video_keyword": "power lines"},
-            {"tamil_voice": "ஆனா அதே கம்பியில சாதாரணமா உட்கார்ந்திருக்கிற காக்காவுக்கு மட்டும் ஏன் ஷாக் அடிக்கவே மாட்டேங்குது?", "english_caption": "Why does a crow sitting there never get shocked?", "video_keyword": "bird wire"},
-            {"tamil_voice": "கரண்ட் எப்பவுமே அதிக அழுத்தம் இருக்கிற இடத்துல இருந்து குறைந்த அழுத்தம் நோக்கித்தான் பாயும். ஒரே கம்பியில ரெண்டு காலையும் வைக்கும்போது வோல்டேஜ் வித்தியாசம் இருக்காது.", "english_caption": "With zero voltage difference current skips the body", "video_keyword": "electricity sparks"},
-            {"tamil_voice": "ஆனா தப்பித்தவறி பக்கத்து கம்பியில இறக்கை பட்டா சர்க்யூட் கம்ப்ளீட் ஆகி பயங்கரமா ஷாக் அடிச்சிடும்!", "english_caption": "If the wing touches another wire circuit completes", "video_keyword": "lightning storm"}
+            {"tamil_voice": "நம்ம தெருவுல இருக்கிற கரண்ட் கம்பியில ஆயிரக்கணக்கான வோல்ட் மின்சாரம் ஓடிக்கிட்டு இருக்கு.", "english_caption": "Thousands of volts flow through power lines", "video_keyword": "power lines"},
+            {"tamil_voice": "ஆனா அதே கம்பியில உட்கார்ந்திருக்கிற காக்காவுக்கு மட்டும் ஏன் ஷாக் அடிக்கல?", "english_caption": "Why does a crow never get shocked?", "video_keyword": "bird wire"},
+            {"tamil_voice": "ஒரே கம்பியில ரெண்டு காலையும் வைக்கும்போது வோல்டேஜ் வித்தியாசம் இருக்காது.", "english_caption": "Zero voltage difference keeps it safe", "video_keyword": "electricity sparks"},
+            {"tamil_voice": "ஆனா பக்கத்து கம்பியில இறக்கை பட்டா சர்க்யூட் கம்ப்ளீட் ஆகி ஷாக் அடிச்சிடும்!", "english_caption": "Touching another wire completes the circuit", "video_keyword": "lightning storm"}
         ]
     }
 
@@ -126,8 +129,15 @@ async def build_video():
 
     final_video = concatenate_videoclips(clips, method="compose")
     final_video.write_videofile("tamil_short.mp4", fps=24, codec="libx264", audio_codec="aac")
-    with open("video_info.json", "w", encoding="utf-8") as f:
-        json.dump({"title": data["title"]}, f, ensure_ascii=False)
+
+    if WEBHOOK_URL:
+        with open("tamil_short.mp4", "rb") as vf:
+            requests.post(
+                WEBHOOK_URL,
+                data={"title": data["title"], "description": data["description"]},
+                files={"video": ("tamil_short.mp4", vf, "video/mp4")},
+                timeout=60
+            )
 
 if __name__ == "__main__":
     asyncio.run(build_video())

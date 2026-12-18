@@ -130,14 +130,21 @@ async def build_video():
     final_video = concatenate_videoclips(clips, method="compose")
     final_video.write_videofile("tamil_short.mp4", fps=24, codec="libx264", audio_codec="aac")
 
-    if WEBHOOK_URL:
+        if WEBHOOK_URL:
+        video_url = ""
+        try:
+            with open("tamil_short.mp4", "rb") as uf:
+                up = requests.post("https://tmpfiles.org", files={"file": uf}, timeout=40).json()
+                raw_url = up.get("data", {}).get("url", "")
+                video_url = raw_url.replace("tmpfiles.org/", "tmpfiles.org/dl/")
+        except Exception:
+            pass
+
         with open("tamil_short.mp4", "rb") as vf:
             requests.post(
                 WEBHOOK_URL,
-                data={"title": data["title"], "description": data["description"]},
+                data={"title": data["title"], "description": data["description"], "video_url": video_url},
                 files={"video": ("tamil_short.mp4", vf, "video/mp4")},
                 timeout=60
             )
 
-if __name__ == "__main__":
-    asyncio.run(build_video())

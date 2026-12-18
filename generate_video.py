@@ -127,17 +127,22 @@ async def build_video():
         final_scene = CompositeVideoClip([bg_clip, cap_clip]).set_audio(audio_clip)
         clips.append(final_scene)
 
-    final_video = concatenate_videoclips(clips, method="compose")
-    final_video.write_videofile("tamil_short.mp4", fps=24, codec="libx264", audio_codec="aac")
+        final_video = concatenate_videoclips(clips, method="compose")
+    final_video.write_videofile("tamil_short.mp4", fps=24, codec="libx264", audio_codec="aac", preset="fast", ffmpeg_params=["-crf", "28"])
 
     if WEBHOOK_URL:
         video_url = ""
         try:
-            thost = "tmpfiles.org"
+            chost = "catbox.moe"
             with open("tamil_short.mp4", "rb") as uf:
-                up = requests.post(f"https://{thost}/api/v1/upload", files={"file": uf}, timeout=40).json()
-                raw_url = up.get("data", {}).get("url", "")
-                video_url = raw_url.replace("tmpfiles.org/", "tmpfiles.org/dl/")
+                res_up = requests.post(
+                    f"https://{chost}/user/api.php",
+                    data={"reqtype": "fileupload"},
+                    files={"fileToUpload": ("tamil_short.mp4", uf, "video/mp4")},
+                    timeout=60
+                )
+                if res_up.status_code == 200 and res_up.text.startswith("https://"):
+                    video_url = res_up.text.strip()
         except Exception:
             pass
 
@@ -151,3 +156,4 @@ async def build_video():
 
 if __name__ == "__main__":
     asyncio.run(build_video())
+

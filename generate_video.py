@@ -127,27 +127,35 @@ async def build_video():
         final_scene = CompositeVideoClip([bg_clip, cap_clip]).set_audio(audio_clip)
         clips.append(final_scene)
 
-        final_video = concatenate_videoclips(clips, method="compose")
-    final_video.write_videofile("tamil_short.mp4", fps=24, codec="libx264", audio_codec="aac", preset="fast", ffmpeg_params=["-crf", "28"])
-
-        final_video = concatenate_videoclips(clips, method="compose")
+    final_video = concatenate_videoclips(clips, method="compose")
     final_video.write_videofile("tamil_short.mp4", fps=24, codec="libx264", audio_codec="aac", preset="fast", ffmpeg_params=["-crf", "28"])
 
     if WEBHOOK_URL:
         video_url = ""
         try:
-            chost = "catbox.moe"
+            lhost = "litterbox.catbox.moe"
             with open("tamil_short.mp4", "rb") as uf:
-                res_up = requests.post(
-                    f"https://{chost}/user/api.php",
-                    data={"reqtype": "fileupload"},
+                r1 = requests.post(
+                    f"https://{lhost}/resources/internals/api.php",
+                    data={"reqtype": "fileupload", "time": "24h"},
                     files={"fileToUpload": ("tamil_short.mp4", uf, "video/mp4")},
                     timeout=60
                 )
-                if res_up.status_code == 200 and res_up.text.startswith("https://"):
-                    video_url = res_up.text.strip()
+                if r1.status_code == 200 and r1.text.startswith("https://"):
+                    video_url = r1.text.strip()
         except Exception:
             pass
+
+        if not video_url:
+            try:
+                thost = "tmpfiles.org"
+                with open("tamil_short.mp4", "rb") as uf:
+                    r2 = requests.post(f"https://{thost}/api/v1/upload", files={"file": uf}, timeout=40).json()
+                    raw = r2.get("data", {}).get("url", "")
+                    if raw:
+                        video_url = raw.replace("tmpfiles.org/", "tmpfiles.org/dl/")
+            except Exception:
+                pass
 
         with open("tamil_short.mp4", "rb") as vf:
             requests.post(
@@ -159,5 +167,3 @@ async def build_video():
 
 if __name__ == "__main__":
     asyncio.run(build_video())
-
-

@@ -136,29 +136,9 @@ async def build_video():
     final_video = concatenate_videoclips(clips, method="compose")
     final_video.write_videofile("tamil_short.mp4", fps=24, codec="libx264", audio_codec="aac", preset="fast", ffmpeg_params=["-crf", "30"])
 
-    if WEBHOOK_URL:
-        video_url = ""
-        try:
-            c_host = "litterbox" + "." + "catbox" + "." + "moe"
-            with open("tamil_short.mp4", "rb") as uf:
-                r1 = requests.post(
-                    "https://" + c_host + "/resources/internals/api.php",
-                    data={"reqtype": "fileupload", "time": "24h"},
-                    files={"fileToUpload": ("tamil_short.mp4", uf, "video/mp4")},
-                    timeout=60
-                )
-                if r1.status_code == 200 and r1.text.startswith("https://"):
-                    video_url = r1.text.strip()
-        except Exception:
-            pass
-
-        with open("tamil_short.mp4", "rb") as vf:
-            requests.post(
-                WEBHOOK_URL,
-                data={"title": data["title"], "description": data["description"], "video_url": video_url},
-                files={"video": ("tamil_short.mp4", vf, "video/mp4")},
-                timeout=60
-            )
+        with open("video_info.json", "w", encoding="utf-8") as f:
+        json.dump({"title": data["title"], "description": data["description"]}, f, ensure_ascii=False)
 
 if __name__ == "__main__":
     asyncio.run(build_video())
+

@@ -13,7 +13,7 @@ def get_live_trending_topic():
     trends = []
     for geo in ["IN", "US"]:
         try:
-            u = "https://google.com" + geo
+            u = "https://" + "https://google.com" + geo
             r = requests.get(u, timeout=15)
             root = ET.fromstring(r.content)
             for item in root.findall(".//item/title")[:10]:
@@ -66,7 +66,7 @@ async def make_voice(text, filename):
     await communicate.save(filename)
 
 def get_pixabay_video(keyword, idx, duration):
-    u = "https://pixabay.com" + PIXABAY_KEY + "&q=" + requests.utils.quote(keyword) + "&per_page=8"
+    u = "https://" + "https://pixabay.com" + PIXABAY_KEY + "&q=" + requests.utils.quote(keyword) + "&per_page=8"
     r = requests.get(u, timeout=20).json()
     hits = r.get("hits", [])
     vid_path = f"bg_{idx}.mp4"
@@ -139,7 +139,7 @@ async def build_video():
     if WEBHOOK_URL:
         video_url = ""
         try:
-            u_up = "https://catbox.moe"
+            u_up = "https://" + "litterbox.catbox.moe/resources/internals/api.php"
             with open("tamil_short.mp4", "rb") as uf:
                 r1 = requests.post(
                     u_up,

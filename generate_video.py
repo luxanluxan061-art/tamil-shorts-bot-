@@ -7,7 +7,6 @@ from moviepy.editor import VideoFileClip, AudioFileClip, ImageClip, CompositeVid
 
 client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
 PIXABAY_KEY = os.environ.get("PIXABAY_API_KEY", "")
-WEBHOOK_URL = os.environ.get("MAKE_WEBHOOK_URL", "")
 
 def get_live_trending_topic():
     trends = []
@@ -136,9 +135,8 @@ async def build_video():
     final_video = concatenate_videoclips(clips, method="compose")
     final_video.write_videofile("tamil_short.mp4", fps=24, codec="libx264", audio_codec="aac", preset="fast", ffmpeg_params=["-crf", "30"])
 
-        with open("video_info.json", "w", encoding="utf-8") as f:
+    with open("video_info.json", "w", encoding="utf-8") as f:
         json.dump({"title": data["title"], "description": data["description"]}, f, ensure_ascii=False)
 
 if __name__ == "__main__":
     asyncio.run(build_video())
-

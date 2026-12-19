@@ -130,6 +130,9 @@ async def build_video():
         final_video = concatenate_videoclips(clips, method="compose")
     final_video.write_videofile("tamil_short.mp4", fps=24, codec="libx264", audio_codec="aac", preset="fast", ffmpeg_params=["-crf", "28"])
 
+        final_video = concatenate_videoclips(clips, method="compose")
+    final_video.write_videofile("tamil_short.mp4", fps=24, codec="libx264", audio_codec="aac", preset="fast", ffmpeg_params=["-crf", "28"])
+
     if WEBHOOK_URL:
         video_url = ""
         try:
@@ -156,4 +159,5 @@ async def build_video():
 
 if __name__ == "__main__":
     asyncio.run(build_video())
+
 

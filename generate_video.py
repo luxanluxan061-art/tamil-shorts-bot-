@@ -1,4 +1,5 @@
 import os, json, asyncio, random, time, requests
+import xml.etree.ElementTree as ET
 from google import genai
 import edge_tts
 from PIL import Image, ImageDraw, ImageFont
@@ -8,59 +9,65 @@ client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
 PIXABAY_KEY = os.environ.get("PIXABAY_API_KEY", "")
 WEBHOOK_URL = os.environ.get("MAKE_WEBHOOK_URL", "")
 
-TOPICS = [
-    "அன்றாட அறிவியல் ரகசியங்கள் (உதாரணம்: காகத்திற்கு ஏன் கரண்ட் ஷாக் அடிப்பதில்லை, விமானம் எப்படி பறக்கிறது)",
-    "மனித மூளை மற்றும் உளவியல் ரகசியங்கள் (ஏன் நாம் கனவு காண்கிறோம், ஆழ்மனதின் சக்தி)",
-    "வரலாறு மற்றும் விண்வெளி அதிசயங்கள் (கருந்துளை, பிரமிடுகளின் ரகசியம்)"
-]
+def get_live_trending_topic():
+    trends = []
+    for geo in ["IN", "US"]:
+        try:
+            url = f"https://google.com{geo}"
+            r = requests.get(url, timeout=15)
+            root = ET.fromstring(r.content)
+            for item in root.findall(".//item/title")[:10]:
+                if item.text:
+                    trends.append(item.text.strip())
+        except Exception:
+            pass
+    if trends:
+        return random.choice(trends)
+    fallback_themes = [
+        "மனித மூளையின் ஆச்சரியமான உளவியல் ரகசியம்",
+        "விண்வெளி மற்றும் அறிவியல் அதிசயம்",
+        "வரலாற்றில் மறைக்கப்பட்ட மர்ம உண்மை",
+        "செயற்கை நுண்ணறிவு மற்றும் எதிர்கால தொழில்நுட்பம்"
+    ]
+    return f"{random.choice(fallback_themes)} #{random.randint(100,999)}"
 
 def generate_script():
-    chosen_topic = random.choice(TOPICS)
+    trending_topic = get_live_trending_topic()
     prompt = f"""
-    தலைப்பு: {chosen_topic}
+    இன்றைய டிரெண்டிங் தலைப்பு: {trending_topic}
     YouTube Shorts மற்றும் Facebook Reels-க்காக 40 வினாடிகள் பேசக்கூடிய மிக சுவாரசியமான கதைசொல்லல் ஸ்கிரிப்ட் எழுது.
+    (குறிப்பு: மேலே உள்ள டிரெண்டிங் தலைப்பைப் பற்றிய சுவாரசியமான தகவல் அல்லது அதன் பின்னால் உள்ள அறிவியல்/பொது அறிவு உண்மையைச் சுவாரசியமாகச் சொல்லவும்).
     முக்கிய விதிகள்:
     1. 'tamil_voice': இயல்பான 'பேச்சுத் தமிழில்' (Spoken Tamil) இருக்க வேண்டும்.
     2. 'english_caption': அந்தத் தமிழ் வரியின் சுருக்கமான ஆங்கில மொழிபெயர்ப்பு.
-    3. 'description': YouTube மற்றும் Facebook-க்கான 3 வரி தமிழ் & ஆங்கில விளக்கம் + #Shorts #TamilFacts #Reels ஹேஷ்டேக்குகள்.
+    3. 'description': YouTube மற்றும் Facebook-க்கான 3 வரி தமிழ் & ஆங்கில விளக்கம் + #Shorts #Trending #TamilFacts #Reels ஹேஷ்டேக்குகள்.
     4. பதிலை கீழ்க்கண்ட JSON வடிவத்தில் மட்டுமே தா:
     {{
-      "title": "சுவாரசியமான தமிழ் தலைப்பு #Shorts #TamilFacts",
+      "title": "சுவாரசியமான தமிழ் தலைப்பு #Shorts #Trending",
       "description": "வீடியோ பற்றிய முழுமையான விளக்கம் மற்றும் ஹேஷ்டேக்குகள்",
       "scenes": [
-        {{"tamil_voice": "முதல் காட்சி பேச்சுத் தமிழ்", "english_caption": "Short English caption", "video_keyword": "science technology"}},
-        {{"tamil_voice": "இரண்டாம் காட்சி பேச்சுத் தமிழ்", "english_caption": "Short English caption", "video_keyword": "universe stars"}},
-        {{"tamil_voice": "மூன்றாம் காட்சி பேச்சுத் தமிழ்", "english_caption": "Short English caption", "video_keyword": "energy light"}},
-        {{"tamil_voice": "நான்காம் காட்சி பேச்சுத் தமிழ்", "english_caption": "Short English caption", "video_keyword": "earth nature"}}
+        {{"tamil_voice": "முதல் காட்சி பேச்சுத் தமிழ்", "english_caption": "Short English caption", "video_keyword": "technology world"}},
+        {{"tamil_voice": "இரண்டாம் காட்சி பேச்சுத் தமிழ்", "english_caption": "Short English caption", "video_keyword": "science research"}},
+        {{"tamil_voice": "மூன்றாம் காட்சி பேச்சுத் தமிழ்", "english_caption": "Short English caption", "video_keyword": "global network"}},
+        {{"tamil_voice": "நான்காம் காட்சி பேச்சுத் தமிழ்", "english_caption": "Short English caption", "video_keyword": "future lights"}}
       ]
     }}
     """
-    for model_name in ["gemini-3.5-flash-lite", "gemini-2.5-flash-lite", "gemini-2.0-flash"]:
-        for _ in range(2):
-            try:
-                res = client.models.generate_content(model=model_name, contents=prompt)
-                text = res.text.strip().replace("```json", "").replace("```", "").strip()
-                return json.loads(text)
-            except Exception:
-                time.sleep(3)
-    return {
-        "title": "கரண்ட் கம்பியில உட்காரும் காக்காவுக்கு ஏன் ஷாக் அடிக்கல? #Shorts #TamilScience",
-        "description": "கரண்ட் கம்பியில் உட்காரும் காகத்திற்கு ஏன் மின்சாரம் தாக்குவதில்லை? அறிவியல் பின்னணி! #Shorts #TamilScience #Reels",
-        "scenes": [
-            {"tamil_voice": "நம்ம தெருவுல இருக்கிற கரண்ட் கம்பியில ஆயிரக்கணக்கான வோல்ட் மின்சாரம் ஓடிக்கிட்டு இருக்கு.", "english_caption": "Thousands of volts flow through power lines", "video_keyword": "power lines"},
-            {"tamil_voice": "ஆனா அதே கம்பியில உட்கார்ந்திருக்கிற காக்காவுக்கு மட்டும் ஏன் ஷாக் அடிக்கல?", "english_caption": "Why does a crow never get shocked?", "video_keyword": "bird wire"},
-            {"tamil_voice": "ஒரே கம்பியில ரெண்டு காலையும் வைக்கும்போது வோல்டேஜ் வித்தியாசம் இருக்காது.", "english_caption": "Zero voltage difference keeps it safe", "video_keyword": "electricity sparks"},
-            {"tamil_voice": "ஆனா பக்கத்து கம்பியில இறக்கை பட்டா சர்க்யூட் கம்ப்ளீட் ஆகி ஷாக் அடிச்சிடும்!", "english_caption": "Touching another wire completes the circuit", "video_keyword": "lightning storm"}
-        ]
-    }
+    for model_name in ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash", "gemini-3.5-flash-lite"]:
+        try:
+            res = client.models.generate_content(model=model_name, contents=prompt)
+            text = res.text.strip().replace("```json", "").replace("```", "").strip()
+            return json.loads(text)
+        except Exception:
+            time.sleep(2)
+    raise RuntimeError("Gemini API temporarily busy")
 
 async def make_voice(text, filename):
     communicate = edge_tts.Communicate(text, "ta-IN-ValluvarNeural", rate="+6%", pitch="-2Hz")
     await communicate.save(filename)
 
 def get_pixabay_video(keyword, idx, duration):
-    host = "pixabay.com"
-    url = f"https://{host}/api/videos/?key={PIXABAY_KEY}&q={requests.utils.quote(keyword)}&per_page=5"
+    url = f"https://pixabay.com{PIXABAY_KEY}&q={requests.utils.quote(keyword)}&per_page=8"
     r = requests.get(url, timeout=20).json()
     hits = r.get("hits", [])
     vid_path = f"bg_{idx}.mp4"
@@ -133,10 +140,9 @@ async def build_video():
     if WEBHOOK_URL:
         video_url = ""
         try:
-            lhost = "litterbox.catbox.moe"
             with open("tamil_short.mp4", "rb") as uf:
                 r1 = requests.post(
-                    f"https://{lhost}/resources/internals/api.php",
+                    "https://catbox.moe",
                     data={"reqtype": "fileupload", "time": "24h"},
                     files={"fileToUpload": ("tamil_short.mp4", uf, "video/mp4")},
                     timeout=60
@@ -145,17 +151,6 @@ async def build_video():
                     video_url = r1.text.strip()
         except Exception:
             pass
-
-        if not video_url:
-            try:
-                thost = "tmpfiles.org"
-                with open("tamil_short.mp4", "rb") as uf:
-                    r2 = requests.post(f"https://{thost}/api/v1/upload", files={"file": uf}, timeout=40).json()
-                    raw = r2.get("data", {}).get("url", "")
-                    if raw:
-                        video_url = raw.replace("tmpfiles.org/", "tmpfiles.org/dl/")
-            except Exception:
-                pass
 
         with open("tamil_short.mp4", "rb") as vf:
             requests.post(

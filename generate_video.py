@@ -13,8 +13,8 @@ def get_live_trending_topic():
     trends = []
     for geo in ["IN", "US"]:
         try:
-            url = f"https://google.com{geo}"
-            r = requests.get(url, timeout=15)
+            u = "https://google.com" + geo
+            r = requests.get(u, timeout=15)
             root = ET.fromstring(r.content)
             for item in root.findall(".//item/title")[:10]:
                 if item.text:
@@ -23,20 +23,19 @@ def get_live_trending_topic():
             pass
     if trends:
         return random.choice(trends)
-    fallback_themes = [
+    themes = [
         "மனித மூளையின் ஆச்சரியமான உளவியல் ரகசியம்",
         "விண்வெளி மற்றும் அறிவியல் அதிசயம்",
         "வரலாற்றில் மறைக்கப்பட்ட மர்ம உண்மை",
         "செயற்கை நுண்ணறிவு மற்றும் எதிர்கால தொழில்நுட்பம்"
     ]
-    return f"{random.choice(fallback_themes)} #{random.randint(100,999)}"
+    return f"{random.choice(themes)} #{random.randint(100,999)}"
 
 def generate_script():
     trending_topic = get_live_trending_topic()
     prompt = f"""
     இன்றைய டிரெண்டிங் தலைப்பு: {trending_topic}
-    YouTube Shorts மற்றும் Facebook Reels-க்காக 40 வினாடிகள் பேசக்கூடிய மிக சுவாரசியமான கதைசொல்லல் ஸ்கிரிப்ட் எழுது.
-    (குறிப்பு: மேலே உள்ள டிரெண்டிங் தலைப்பைப் பற்றிய சுவாரசியமான தகவல் அல்லது அதன் பின்னால் உள்ள அறிவியல்/பொது அறிவு உண்மையைச் சுவாரசியமாகச் சொல்லவும்).
+    YouTube Shorts மற்றும் Facebook Reels-க்காக 35 வினாடிகள் பேசக்கூடிய மிக சுவாரசியமான கதைசொல்லல் ஸ்கிரிப்ட் எழுது.
     முக்கிய விதிகள்:
     1. 'tamil_voice': இயல்பான 'பேச்சுத் தமிழில்' (Spoken Tamil) இருக்க வேண்டும்.
     2. 'english_caption': அந்தத் தமிழ் வரியின் சுருக்கமான ஆங்கில மொழிபெயர்ப்பு.
@@ -67,8 +66,8 @@ async def make_voice(text, filename):
     await communicate.save(filename)
 
 def get_pixabay_video(keyword, idx, duration):
-    url = f"https://pixabay.com{PIXABAY_KEY}&q={requests.utils.quote(keyword)}&per_page=8"
-    r = requests.get(url, timeout=20).json()
+    u = "https://pixabay.com" + PIXABAY_KEY + "&q=" + requests.utils.quote(keyword) + "&per_page=8"
+    r = requests.get(u, timeout=20).json()
     hits = r.get("hits", [])
     vid_path = f"bg_{idx}.mp4"
     if hits:
@@ -135,14 +134,15 @@ async def build_video():
         clips.append(final_scene)
 
     final_video = concatenate_videoclips(clips, method="compose")
-    final_video.write_videofile("tamil_short.mp4", fps=24, codec="libx264", audio_codec="aac", preset="fast", ffmpeg_params=["-crf", "28"])
+    final_video.write_videofile("tamil_short.mp4", fps=24, codec="libx264", audio_codec="aac", preset="fast", ffmpeg_params=["-crf", "30"])
 
     if WEBHOOK_URL:
         video_url = ""
         try:
+            u_up = "https://catbox.moe"
             with open("tamil_short.mp4", "rb") as uf:
                 r1 = requests.post(
-                    "https://catbox.moe",
+                    u_up,
                     data={"reqtype": "fileupload", "time": "24h"},
                     files={"fileToUpload": ("tamil_short.mp4", uf, "video/mp4")},
                     timeout=60

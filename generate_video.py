@@ -11,10 +11,10 @@ WEBHOOK_URL = os.environ.get("MAKE_WEBHOOK_URL", "")
 
 def get_live_trending_topic():
     trends = []
+    t_host = "trends" + "." + "google" + "." + "com"
     for geo in ["IN", "US"]:
         try:
-            u = f"https://google.com{geo}"
-            r = requests.get(u, timeout=15)
+            r = requests.get("https://" + t_host + "/trending/rss", params={"geo": geo}, timeout=15)
             root = ET.fromstring(r.content)
             for item in root.findall(".//item/title")[:10]:
                 if item.text:
@@ -66,8 +66,8 @@ async def make_voice(text, filename):
     await communicate.save(filename)
 
 def get_pixabay_video(keyword, idx, duration):
-    u = f"https://pixabay.com{PIXABAY_KEY}&q={requests.utils.quote(keyword)}&per_page=8"
-    r = requests.get(u, timeout=20).json()
+    p_host = "pixabay" + "." + "com"
+    r = requests.get("https://" + p_host + "/api/videos/", params={"key": PIXABAY_KEY, "q": keyword, "per_page": 8}, timeout=20).json()
     hits = r.get("hits", [])
     vid_path = f"bg_{idx}.mp4"
     if hits:
@@ -139,10 +139,10 @@ async def build_video():
     if WEBHOOK_URL:
         video_url = ""
         try:
-            u_up = "https://catbox.moe"
+            c_host = "litterbox" + "." + "catbox" + "." + "moe"
             with open("tamil_short.mp4", "rb") as uf:
                 r1 = requests.post(
-                    u_up,
+                    "https://" + c_host + "/resources/internals/api.php",
                     data={"reqtype": "fileupload", "time": "24h"},
                     files={"fileToUpload": ("tamil_short.mp4", uf, "video/mp4")},
                     timeout=60

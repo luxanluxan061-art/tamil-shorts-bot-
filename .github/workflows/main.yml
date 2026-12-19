@@ -2,7 +2,10 @@ name: Daily Tamil AI Shorts Generator
 
 on:
   schedule:
+    - cron: '30 3 * * *'
+    - cron: '0 8 * * *'
     - cron: '30 12 * * *'
+    - cron: '0 16 * * *'
   workflow_dispatch:
 
 jobs:

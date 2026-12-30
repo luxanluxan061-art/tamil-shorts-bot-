@@ -5,15 +5,15 @@ import edge_tts
 from PIL import Image, ImageDraw, ImageFont
 from moviepy.editor import VideoFileClip, AudioFileClip, ImageClip, CompositeVideoClip, concatenate_videoclips
 
-client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
+GEMINI_KEY = os.environ.get("GEMINI_API_KEY", "")
 PIXABAY_KEY = os.environ.get("PIXABAY_API_KEY", "")
 
 def get_live_trending_topic():
     trends = []
+    t_host = "trends." + "google." + "com"
     for geo in ["IN", "US"]:
         try:
-            u = "https://" + "https://google.com" + geo
-            r = requests.get(u, timeout=15)
+            r = requests.get("https://" + t_host + "/trending/rss", params={"geo": geo}, timeout=15)
             root = ET.fromstring(r.content)
             for item in root.findall(".//item/title")[:10]:
                 if item.text:
@@ -22,21 +22,27 @@ def get_live_trending_topic():
             pass
     if trends:
         return random.choice(trends)
-    return f"மனித மூளையின் ஆச்சரியமான உளவியல் ரகசியம் #{random.randint(100,999)}"
+    themes = [
+        "மனித மூளையின் ஆச்சரியமான உளவியல் ரகசியம்",
+        "விண்வெளி மற்றும் அறிவியல் அதிசயம்",
+        "வரலாற்றில் மறைக்கப்பட்ட மர்ம உண்மை",
+        "செயற்கை நுண்ணறிவு மற்றும் எதிர்கால தொழில்நுட்பம்"
+    ]
+    return f"{random.choice(themes)} #{random.randint(100,999)}"
 
 def generate_script():
     trending_topic = get_live_trending_topic()
     prompt = f"""
-    இன்றைய டிரெண்டிங் தலைப்பு: {trending_topic}
-    YouTube Shorts மற்றும் Facebook Reels-க்காக 35 வினாடிகள் பேசக்கூடிய மிக சுவாரசியமான கதைசொல்லல் ஸ்கிரிப்ட் எழுது.
-    முக்கிய விதிகள்:
-    1. 'tamil_voice': மிக எளிமையான, தெளிவான பேச்சுத் தமிழில் இருக்க வேண்டும்.
-    2. 'english_caption': அந்தத் தமிழ் வரியின் சுருக்கமான ஆங்கில மொழிபெயர்ப்பு.
-    3. 'description': 3 வரி தமிழ் & ஆங்கில விளக்கம் + #Shorts #Trending #TamilFacts #Reels ஹேஷ்டேக்குகள்.
-    4. பதிலை கீழ்க்கண்ட JSON வடிவத்தில் மட்டுமே தா:
+    Topic: {trending_topic} (ID: {random.randint(1000,9999)})
+    Write an engaging 35-second storytelling script for YouTube Shorts & Facebook Reels.
+    Rules:
+    1. 'tamil_voice': Natural everyday spoken Tamil (பேச்சுத் தமிழ்), short clear sentences.
+    2. 'english_caption': Short English translation of that Tamil line.
+    3. 'description': 3-line Tamil & English description + #Shorts #Trending #TamilFacts #Reels
+    4. Return ONLY valid JSON in this exact format:
     {{
-      "title": "சுவாரசியமான தமிழ் தலைப்பு #Shorts #Trending",
-      "description": "வீடியோ பற்றிய முழுமையான விளக்கம் மற்றும் ஹேஷ்டேக்குகள்",
+      "title": "Catchy Tamil Title #Shorts #Trending",
+      "description": "Full description with hashtags",
       "scenes": [
         {{"tamil_voice": "முதல் காட்சி பேச்சுத் தமிழ்", "english_caption": "Short English caption", "video_keyword": "technology"}},
         {{"tamil_voice": "இரண்டாம் காட்சி பேச்சுத் தமிழ்", "english_caption": "Short English caption", "video_keyword": "science"}},
@@ -45,44 +51,74 @@ def generate_script():
       ]
     }}
     """
-    for model_name in ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"]:
+    # 1. Try Free Unlimited AI first (Zero quota limits)
+    p_ai = "text." + "pollinations." + "ai"
+    for _ in range(2):
         try:
-            res = client.models.generate_content(model=model_name, contents=prompt)
-            text = res.text.strip().replace("```json", "").replace("```", "").strip()
-            return json.loads(text)
+            r = requests.post(
+                "https://" + p_ai + "/",
+                json={"messages": [{"role": "user", "content": prompt}], "model": "openai", "jsonMode": True},
+                timeout=35
+            )
+            if r.status_code == 200:
+                txt = r.text.strip().replace("```json", "").replace("```", "").strip()
+                data = json.loads(txt)
+                if "scenes" in data and len(data["scenes"]) >= 3:
+                    return data
         except Exception:
             time.sleep(2)
-    raise RuntimeError("Gemini API busy")
+
+    # 2. Fallback to Gemini API
+    if GEMINI_KEY:
+        client = genai.Client(api_key=GEMINI_KEY)
+        for model_name in ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"]:
+            try:
+                res = client.models.generate_content(model=model_name, contents=prompt)
+                txt = res.text.strip().replace("```json", "").replace("```", "").strip()
+                return json.loads(txt)
+            except Exception:
+                time.sleep(2)
+
+    raise RuntimeError("All AI endpoints temporarily busy")
 
 async def make_voice(text, filename):
     communicate = edge_tts.Communicate(text, "ta-IN-ValluvarNeural", rate="+3%", pitch="-1Hz")
     await communicate.save(filename)
 
 def get_pixabay_video(keyword, idx, duration):
-    api_url = "https://" + "https://pixabay.com"
+    px_host = "pixabay." + "com"
+    headers = {"User-Agent": "Mozilla/5.0"}
     for q_word in [keyword, "nature", "abstract", "ocean"]:
-        r = requests.get(api_url, params={"key": PIXABAY_KEY, "q": q_word, "per_page": 10}, timeout=20)
-        if r.status_code == 200:
-            hits = r.json().get("hits", [])
-            if hits:
-                random.shuffle(hits)
-                for item in hits:
-                    videos = item.get("videos", {})
-                    link = videos.get("medium", {}).get("url") or videos.get("small", {}).get("url")
-                    if link:
-                        vid_path = f"bg_{idx}.mp4"
-                        with open(vid_path, "wb") as f:
-                            f.write(requests.get(link, timeout=40).content)
-                        clip = VideoFileClip(vid_path).without_audio()
-                        if clip.duration < duration:
-                            clip = clip.loop(duration=duration)
-                        else:
-                            clip = clip.subclip(0, duration)
-                        w, h = clip.size
-                        target_w = int(h * 9 / 16)
-                        if w > target_w:
-                            clip = clip.crop(x_center=w/2, width=target_w)
-                        return clip.resize((720, 1280))
+        try:
+            r = requests.get(
+                "https://" + px_host + "/api/videos/",
+                params={"key": PIXABAY_KEY, "q": q_word, "per_page": 10},
+                headers=headers,
+                timeout=20
+            )
+            if r.status_code == 200 and r.text.strip().startswith("{"):
+                hits = r.json().get("hits", [])
+                if hits:
+                    random.shuffle(hits)
+                    for item in hits:
+                        videos = item.get("videos", {})
+                        link = videos.get("medium", {}).get("url") or videos.get("small", {}).get("url")
+                        if link:
+                            vid_path = f"bg_{idx}.mp4"
+                            with open(vid_path, "wb") as f:
+                                f.write(requests.get(link, timeout=40).content)
+                            clip = VideoFileClip(vid_path).without_audio()
+                            if clip.duration < duration:
+                                clip = clip.loop(duration=duration)
+                            else:
+                                clip = clip.subclip(0, duration)
+                            w, h = clip.size
+                            target_w = int(h * 9 / 16)
+                            if w > target_w:
+                                clip = clip.crop(x_center=w / 2, width=target_w)
+                            return clip.resize((720, 1280))
+        except Exception:
+            time.sleep(1)
     raise RuntimeError("No Pixabay video fetched")
 
 def make_english_caption(eng_text, duration, idx):

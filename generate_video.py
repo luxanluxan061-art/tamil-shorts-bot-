@@ -43,9 +43,10 @@ STORIES = [
 
 def get_topic():
     trends = []
+    tr_url = "https://trends." + "google." + "com/trending/rss"
     for geo in ["IN", "US"]:
         try:
-            r = requests.get("https://google.com", params={"geo": geo}, timeout=12)
+            r = requests.get(tr_url, params={"geo": geo}, timeout=12)
             root = ET.fromstring(r.content)
             for item in root.findall(".//item/title")[:8]:
                 if item.text:
@@ -57,8 +58,9 @@ def get_topic():
 def generate_script():
     topic = get_topic()
     prompt = f"""Topic: {topic} (#{random.randint(100,999)}). Write a 35s engaging story in simple spoken Tamil for YouTube Shorts. Return ONLY valid JSON: {{"title":"Title #Shorts","description":"Desc #Shorts #Reels","scenes":[{{"tamil_voice":"...","english_caption":"...","video_keyword":"science"}},{{"tamil_voice":"...","english_caption":"...","video_keyword":"space"}},{{"tamil_voice":"...","english_caption":"...","video_keyword":"nature"}},{{"tamil_voice":"...","english_caption":"...","video_keyword":"technology"}}]}}"""
+    ai_url = "https://text." + "pollinations." + "ai/"
     try:
-        r = requests.get("https://pollinations.ai" + requests.utils.quote(prompt), timeout=25)
+        r = requests.get(ai_url + requests.utils.quote(prompt), timeout=25)
         if r.status_code == 200 and "{" in r.text:
             data = json.loads(r.text[r.text.find("{"):r.text.rfind("}")+1])
             if len(data.get("scenes", [])) >= 3:
@@ -80,9 +82,10 @@ async def make_voice(text, filename):
     await edge_tts.Communicate(text, "ta-IN-ValluvarNeural", rate="+3%", pitch="-1Hz").save(filename)
 
 def get_video(keyword, idx, duration):
+    px_url = "https://pixabay." + "com/api/videos/"
     for q in [keyword, "nature", "abstract", "ocean"]:
         try:
-            r = requests.get("https://pixabay.com", params={"key": PIXABAY_KEY, "q": q, "per_page": 10}, headers={"User-Agent": "Mozilla/5.0"}, timeout=20)
+            r = requests.get(px_url, params={"key": PIXABAY_KEY, "q": q, "per_page": 10}, headers={"User-Agent": "Mozilla/5.0"}, timeout=20)
             if r.status_code == 200 and r.text.strip().startswith("{"):
                 hits = r.json().get("hits", [])
                 if hits:

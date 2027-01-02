@@ -1,4 +1,4 @@
-import os, json, asyncio, random, re, requests
+import os, json, asyncio, random, time, re, requests
 import numpy as np
 from urllib.parse import urlunparse
 from google import genai
@@ -26,7 +26,7 @@ STORIES = [
 
 def generate_script():
     if GEMINI_KEY:
-        prompt = f'Write a 35s emotional storytelling script in 100% pure Tamil script ONLY (தமிழ் எழுத்துக்கள் மட்டுமே, NO English words). Seed: {random.randint(1,9999)}. Return ONLY JSON: {{"title":"தமிழ் தலைப்பு #Shorts","description":"தமிழ் விளக்கம் #Shorts #Reels","scenes":[{{"tamil_voice":"தூய தமிழ் வாக்கியம்","topic":"2 word english visual topic"}}]}} (4 scenes).'
+        prompt = f'Write a 35s emotional storytelling script in 100% pure Tamil script ONLY (தமிழ் எழுத்துக்கள் மட்டுமே, NO English words). Seed: {random.randint(1,9999)}. Return ONLY JSON: {{"title":"தமிழ் தலைப்பு #Shorts","description":"தமிழ் விளக்கம் #Shorts #Reels","scenes":[{{"tamil_voice":"தூய தமிழ் வாக்கியம்","topic":"1 word english noun like ocean, forest, space, city"}}]}} (4 scenes).'
         try:
             res = genai.Client(api_key=GEMINI_KEY).models.generate_content(model="gemini-2.5-flash", contents=prompt).text
             d = json.loads(res[res.find("{"):res.rfind("}")+1])
@@ -47,11 +47,11 @@ def make_bgm(dur):
 
 def get_visual(topic, idx, dur):
     hdr = {"User-Agent": "TamilShortsBot/1.0"}
-    # 1. Try Pixabay real video via safe URL builder
     px_api = urlunparse(("https", "pixabay." + "com", "/api/videos/", "", "", ""))
-    for q in [topic, "nature", "ocean"]:
+    wm_api = urlunparse(("https", "commons." + "wikimedia." + "org", "/w/api.php", "", "", ""))
+    for q in [topic, "nature", "ocean", "space", "sky"]:
         try:
-            r = requests.get(px_api, params={"key": PIXABAY_KEY, "q": q, "per_page": 8}, headers=hdr, timeout=15)
+            r = requests.get(px_api, params={"key": PIXABAY_KEY, "q": q, "per_page": 8}, headers=hdr, timeout=12)
             if r.status_code == 200 and r.text.strip().startswith("{"):
                 hits = r.json().get("hits", [])
                 if hits:
@@ -59,7 +59,7 @@ def get_visual(topic, idx, dur):
                     link = v.get("medium", {}).get("url") or v.get("small", {}).get("url")
                     if link:
                         vp = f"vbg_{idx}.mp4"
-                        open(vp, "wb").write(requests.get(link, timeout=30).content)
+                        open(vp, "wb").write(requests.get(link, timeout=25).content)
                         c = VideoFileClip(vp).without_audio()
                         c = c.loop(duration=dur) if c.duration < dur else c.subclip(0, dur)
                         w, h = c.size
@@ -69,21 +69,26 @@ def get_visual(topic, idx, dur):
                         return c.resize((720, 1280))
         except Exception:
             pass
-    # 2. Fallback: Wikimedia Commons real HD photo via safe URL builder
-    wm_api = urlunparse(("https", "commons." + "wikimedia." + "org", "/w/api.php", "", "", ""))
-    r = requests.get(wm_api, params={"action": "query", "generator": "search", "gsrsearch": f"filetype:bitmap {topic}", "gsrnamespace": 6, "gsrlimit": 6, "prop": "imageinfo", "iiprop": "url", "iiurlwidth": 800, "format": "json"}, headers=hdr, timeout=15).json()
-    for pg in r.get("query", {}).get("pages", {}).values():
-        u = pg.get("imageinfo", [{}])[0].get("thumburl")
-        if u:
-            ip = f"ibg_{idx}.jpg"
-            open(ip, "wb").write(requests.get(u, headers=hdr, timeout=20).content)
-            im = Image.open(ip).convert("RGB")
-            w, h = im.size
-            tw = int(h * 9 / 16)
-            if w > tw:
-                im = im.crop(((w - tw) // 2, 0, (w + tw) // 2, h))
-            im.resize((720, 1280)).save(ip)
-            return ImageClip(ip).set_duration(dur).resize(lambda t: 1.0 + 0.05 * (t / max(dur, 1)))
+        try:
+            r = requests.get(wm_api, params={"action": "query", "generator": "search", "gsrsearch": f"filetype:bitmap {q}", "gsrnamespace": 6, "gsrlimit": 6, "prop": "imageinfo", "iiprop": "url", "iiurlwidth": 800, "format": "json"}, headers=hdr, timeout=12).json()
+            pages = list(r.get("query", {}).get("pages", {}).values())
+            random.shuffle(pages)
+            for pg in pages:
+                u = pg.get("imageinfo", [{}])[0].get("thumburl")
+                if u:
+                    ip = f"ibg_{idx}.jpg"
+                    data = requests.get(u, headers=hdr, timeout=15).content
+                    if len(data) > 8000:
+                        open(ip, "wb").write(data)
+                        im = Image.open(ip).convert("RGB")
+                        w, h = im.size
+                        tw = int(h * 9 / 16)
+                        if w > tw:
+                            im = im.crop(((w - tw) // 2, 0, (w + tw) // 2, h))
+                        im.resize((720, 1280)).save(ip)
+                        return ImageClip(ip).set_duration(dur).resize(lambda t: 1.0 + 0.05 * (t / max(dur, 1)))
+        except Exception:
+            time.sleep(1)
     raise RuntimeError("Visual fetch failed")
 
 async def build_video():
